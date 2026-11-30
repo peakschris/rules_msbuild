@@ -42,6 +42,8 @@
 
         <DeterministicSourcePaths>true</DeterministicSourcePaths>
 
+        <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+
         <DefaultItemExcludes>$(DefaultItemExcludes);$(MSBuildProjectDirectory)/bin/**;$(MSBuildProjectDirectory)/obj/**</DefaultItemExcludes>
     </PropertyGroup>
 
