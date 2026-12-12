@@ -120,6 +120,34 @@ fi
 # environment variables for the dotnet executable
 %dotnet_env%
 
+# Under `bazel test`, give every test its own private, absolute dotnet home in
+# $TEST_TMPDIR instead of the shared user home (HOME is inherited, e.g. /root on CI).
+#
+# `dotnet test` runs the CLI first-run step, which runs NuGet's MigrationRunner.
+# Unless <data home>/NuGet/Migrations/1 exists, that step opens the user-scoped
+# named mutex "NuGet-Migrations". In .NET 10 on Linux that mutex lives under
+# $XDG_RUNTIME_DIR, or $HOME/.dotnet/corefx/Runtime/SharedMemory/.dotnet/shm.
+# The 10.0.x runtime races when several processes create those directories at
+# once (https://github.com/dotnet/runtime/issues/136236). Tests that start together then die
+# before any test code runs:
+#   IOException: ... 'NuGet-Migrations' ... mkdirat(...shm/sessionN) errno == ENOENT
+# With a per-test home there is no shared directory to race on. Pre-writing the
+# migrations marker (as the builder does for build actions) means NuGet never
+# opens the mutex at all. Migration 1 only fixes permissions on an existing
+# ~/.nuget tree, which a fresh home never has.
+if [[ -n "${TEST_TMPDIR:-}" ]]; then
+  dotnet_test_home="${TEST_TMPDIR}/_dotnet_home"
+  export HOME="$dotnet_test_home"
+  export DOTNET_CLI_HOME="$dotnet_test_home"
+  export XDG_CONFIG_HOME="$dotnet_test_home/.config"
+  export XDG_DATA_HOME="$dotnet_test_home/.local/share"
+  export XDG_CACHE_HOME="$dotnet_test_home/.cache"
+  export XDG_RUNTIME_DIR="$dotnet_test_home/.runtime"
+  mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME/NuGet/Migrations" "$XDG_CACHE_HOME" "$XDG_RUNTIME_DIR"
+  chmod 700 "$dotnet_test_home" "$XDG_RUNTIME_DIR"
+  : > "$XDG_DATA_HOME/NuGet/Migrations/1"
+fi
+
 assembly_args=("$target_bin_path" %assembly_args%)
 assembly_args+=("$@")
 dotnet_cmd="%dotnet_cmd%"
