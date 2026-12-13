@@ -65,6 +65,7 @@ go_test(
     name = "launcher_test",
     size = "small",
     srcs = [
+        "coverage_test.go",
         "data_parser_test.go",
         "runfiles_test.go",
     ],

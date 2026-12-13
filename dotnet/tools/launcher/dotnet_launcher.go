@@ -219,7 +219,8 @@ func postProcessCoverage(info *LaunchInfo) {
 }
 
 // rewriteCoverageSF rewrites every `SF:` path in an lcov file to be
-// workspace-relative. With DeterministicSourcePaths the compiler maps the bazel
+// workspace-relative, and makes FN/FNDA function names comma-free (see
+// sanitizeCoverageFN). With DeterministicSourcePaths the compiler maps the bazel
 // ExecRoot to `/_/`, so stripping up to and including `/_/` yields e.g.
 // `src/oci-extract/oci-extract/Foo.cs`.
 func rewriteCoverageSF(lcov string) string {
@@ -227,6 +228,10 @@ func rewriteCoverageSF(lcov string) string {
 	dumped := 0
 	lines := strings.Split(lcov, "\n")
 	for i, line := range lines {
+		if strings.HasPrefix(line, "FN:") || strings.HasPrefix(line, "FNDA:") {
+			lines[i] = sanitizeCoverageFN(line)
+			continue
+		}
 		if !strings.HasPrefix(line, "SF:") {
 			continue
 		}
@@ -253,6 +258,19 @@ func rewriteCoverageSF(lcov string) string {
 		lines[i] = "SF:" + p
 	}
 	return strings.Join(lines, "\n")
+}
+
+// sanitizeCoverageFN replaces the commas inside the function name of an lcov
+// `FN:<line>,<name>` or `FNDA:<count>,<name>` record with `;`. coverlet names
+// functions by full signature (`System.Void Ns.C::M(System.String,System.Int32)`),
+// and Bazel's lcov parser splits these records on every comma, so it rejects
+// (and drops) any function that takes more than one parameter.
+func sanitizeCoverageFN(line string) string {
+	comma := strings.Index(line, ",")
+	if comma < 0 {
+		return line
+	}
+	return line[:comma+1] + strings.ReplaceAll(line[comma+1:], ",", ";")
 }
 
 func LaunchDotnetPublish(args []string, info *LaunchInfo) {

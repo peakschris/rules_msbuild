@@ -203,7 +203,11 @@ if [[ -n "${COVERAGE_DIR:-}" ]]; then
       # Rewrite SF: paths workspace-relative. DeterministicSourcePaths maps the
       # ExecRoot to /_/, but coverlet often emits absolute .../execroot/<ws>/...
       # paths; strip up to /execroot/<ws>/ as a fallback, then /bin/.
+      # Also replace commas inside FN:/FNDA: function names with ';': coverlet
+      # names functions by full signature, and Bazel's lcov parser splits these
+      # records on every comma, dropping multi-parameter functions.
       sed -E \
+        -e ':fn' -e 's#^(FN(DA)?:[^,]*,[^,]*),#\1;#' -e 't fn' \
         -e 's#^SF:.*/_/#SF:#; t' \
         -e 's#^SF:.*/execroot/[^/]+/#SF:#; t' \
         -e 's#^SF:.*/bin/#SF:#' "$src" > "$dest"
