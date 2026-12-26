@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -11,6 +13,19 @@ namespace NuGetParser
 {
     public class Restorer
     {
+        // NuGet retries single requests, but not every read of a response body: one stalled feed response
+        // can fail the whole restore. The packages folder and http cache are kept, so a retry is cheap.
+        private static readonly int[] RetryDelaysSeconds = {15, 45, 90};
+
+        // The feeds answered, but a listed package cannot be resolved or is incompatible. Retrying does not help.
+        // Existing package lists contain unused entries like this, so they are reported without failing the fetch.
+        private static readonly Regex UnresolvedPackage = new Regex(@"\berror (NU110\d|NU12\d\d|NU1605)\b");
+
+        private static readonly Regex RejectedCredentials = new Regex(
+            @"Response status code does not indicate success: 40[13]\b");
+
+        private static readonly Regex ErrorLine = new Regex(@"\berror( [A-Z]+\d+)? ?:");
+
         private readonly NuGetContext _context;
         private readonly string _specPath;
         private readonly string _dotnetPath;
@@ -30,14 +45,67 @@ namespace NuGetParser
         public void Restore()
         {
             var (fetchProject, frameworks) = MakeRestoreProjects();
-            var dotnet = Process.Start(
-                new ProcessStartInfo(_dotnetPath,
-                    $"restore {fetchProject}")
+            for (var attempt = 1;; attempt++)
+            {
+                var (exitCode, errors) = RunRestore(fetchProject);
+                if (exitCode == 0) break;
+
+                // Any other error, such as a feed that did not answer, may hide more packages: do not accept it.
+                if (errors.Count > 0 && errors.All(UnresolvedPackage.IsMatch))
                 {
-                    WorkingDirectory = _dir
-                });
-            dotnet!.WaitForExit();
+                    // One line per error: nuget.bzl shows the lines with this prefix to the user.
+                    foreach (var error in errors)
+                        Console.WriteLine($"WARNING: listed NuGet package not restored: {error}");
+                    break;
+                }
+
+                var rejected = errors.Any(RejectedCredentials.IsMatch);
+                if (rejected || attempt > RetryDelaysSeconds.Length)
+                {
+                    throw new CustomException(
+                        $"NuGet restore failed with exit code {exitCode} after {attempt} attempt(s)" +
+                        (rejected ? ", not retrying rejected credentials" : "") + ":\n" +
+                        string.Join("\n", errors));
+                }
+
+                var delay = RetryDelaysSeconds[attempt - 1];
+                Console.WriteLine($"NuGet restore attempt {attempt} failed, retrying in {delay}s");
+                Thread.Sleep(TimeSpan.FromSeconds(delay));
+            }
+
             _context.Frameworks = frameworks.Values.ToList();
+        }
+
+        private (int exitCode, List<string> errors) RunRestore(string fetchProject)
+        {
+            var startInfo = new ProcessStartInfo(_dotnetPath, $"restore {fetchProject}")
+            {
+                WorkingDirectory = _dir,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            // A lingering MSBuild node would hold the redirected pipes open and block WaitForExit.
+            startInfo.Environment["MSBUILDDISABLENODEREUSE"] = "1";
+
+            var errors = new List<string>();
+            using var dotnet = new Process {StartInfo = startInfo};
+            DataReceivedEventHandler onLine = (_, e) =>
+            {
+                if (e.Data == null) return;
+                lock (errors)
+                {
+                    Console.WriteLine(e.Data);
+                    var line = e.Data.Trim();
+                    if (ErrorLine.IsMatch(line) && !errors.Contains(line)) errors.Add(line);
+                }
+            };
+            dotnet.OutputDataReceived += onLine;
+            dotnet.ErrorDataReceived += onLine;
+            dotnet.Start();
+            dotnet.BeginOutputReadLine();
+            dotnet.BeginErrorReadLine();
+            dotnet.WaitForExit();
+            return (dotnet.ExitCode, errors);
         }
 
         private (string fetchPath, Dictionary<string, FrameworkInfo> frameworks) MakeRestoreProjects()

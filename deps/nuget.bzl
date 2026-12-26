@@ -14,7 +14,6 @@ def nuget_deps():
             "Microsoft.NET.Test.Sdk/16.7.1": ["net5.0", "net10.0"],
             "Moq/4.16.1": ["net5.0", "net10.0"],
             "Newtonsoft.Json/13.0.1": ["net10.0"],
-            "SamHowes.Microsoft.Build/18.6.3": ["net10.0"],
             "SharpZipLib/1.3.3": ["net10.0"],
             "System.Security.Principal/4.3.0": ["net10.0"],
             "coverlet.collector/1.3.0": ["net5.0"],
