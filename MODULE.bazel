@@ -11,7 +11,6 @@ bazel_dep(name = "stardoc", version = "0.8.0")
 bazel_dep(name = "bazel_features", version = "1.30.0")
 bazel_dep(name = "protobuf", version = "32.1", repo_name = "com_google_protobuf")
 bazel_dep(name = "rules_proto", version = "7.1.0")
-bazel_dep(name = "rules_proto_grpc", version = "5.7.1")
 bazel_dep(name = "rules_java", version = "8.16.1")
 bazel_dep(name = "rules_dotnet_runtime", version = "0.0.0")
 
