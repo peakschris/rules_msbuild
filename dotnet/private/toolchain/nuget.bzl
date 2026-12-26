@@ -128,6 +128,9 @@ def _nuget_fetch_impl(ctx):
     )
     if result.return_code != 0:
         fail("failed executing '%s':\nstdout: %s" % (" ".join(args), result.stdout))
+    for line in result.stdout.splitlines():
+        if line.startswith("WARNING: "):
+            print(line)  # buildifier: disable=print
 
 def _configure_host_packages(ctx, dotnet, config):
     if not ctx.attr.use_host:
@@ -375,8 +378,8 @@ nuget_fetch = repository_rule(
             default = "",
         ),
         "timeout": attr.int(
-            doc = "Timeout in seconds for the NuGet fetch operation. Increase this if fetching many packages or from slow registries. Defaults to 600 (10 minutes).",
-            default = 600,
+            doc = "Timeout in seconds for the NuGet fetch operation, including restore retries. Increase this if fetching many packages or from slow registries. Defaults to 1800 (30 minutes).",
+            default = 1800,
         ),
     },
 )
