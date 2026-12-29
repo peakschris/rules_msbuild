@@ -22,6 +22,7 @@ sh_test(
         "testprops.proj",
         ":ide",
     ],
+    env = {"DOTNET_ADD_GLOBAL_TOOLS_TO_PATH": "false"},
     env_inherit = [
         "HOME",
         "DOTNET_CLI_HOME",

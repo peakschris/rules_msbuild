@@ -126,6 +126,7 @@ func CheckDotnetOutput(t *testing.T, assemblyPath string, expectedOutput string)
 	os.Setenv("DOTNET_SKIP_FIRST_TIME_EXPERIENCE", "1")
 	os.Setenv("DOTNET_MULTILEVEL_LOOKUP", "0")
 	os.Setenv("DOTNET_NOLOGO", "0")
+	os.Setenv("DOTNET_ADD_GLOBAL_TOOLS_TO_PATH", "false")
 	t.Logf("dotnet path: %s\n", config.Target)
 	CheckExecutableOutput(t, &config)
 }

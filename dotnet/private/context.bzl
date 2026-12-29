@@ -107,6 +107,9 @@ def _make_env(dotnet_sdk_root, os):
         "DOTNET_MULTILEVEL_LOOKUP": "0",
         "DOTNET_SKIP_FIRST_TIME_EXPERIENCE": "1",
         "DOTNET_NOLOGO": "1",
+        # Otherwise the CLI first run permanently appends $DOTNET_CLI_HOME/.dotnet/tools
+        # to the user's PATH (the registry on Windows).
+        "DOTNET_ADD_GLOBAL_TOOLS_TO_PATH": "false",
         # "NUGET_SHOW_STACK": "true",
         # "BUILDER_DEBUG": "1",
         "RULES_MSBUILD_VERSION": VERSION,

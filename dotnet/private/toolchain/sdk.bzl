@@ -39,11 +39,13 @@ def _dotnet_host_sdk_impl(ctx):
     if dotnet_path == None:
         fail("could not find {} on path".format(dotnet_name))
 
-    version = _try_execute(ctx, [dotnet_path, "--version"]).strip()
+    # Keep a CLI first run from editing the user's PATH.
+    env = {"DOTNET_ADD_GLOBAL_TOOLS_TO_PATH": "false"}
+    version = _try_execute(ctx, [dotnet_path, "--version"], env).strip()
     if version[0] != "6":
         fail("cannot use dotnet version %s; dotnet 6 is required for rules_msbuild. Download and install from https://dotnet.microsoft.com/download" % version)
 
-    sdk_list = _try_execute(ctx, [dotnet_path, "--list-sdks"]).split("\n")
+    sdk_list = _try_execute(ctx, [dotnet_path, "--list-sdks"], env).split("\n")
     if len(sdk_list) == 0:
         fail("no dotnet sdks are installed")
 
@@ -72,8 +74,8 @@ def _dotnet_host_sdk_impl(ctx):
         ctx.symlink(p.realpath, p.basename)
     _sdk_build_file(ctx, version)
 
-def _try_execute(ctx, args):
-    res = ctx.execute(args)
+def _try_execute(ctx, args, environment = {}):
+    res = ctx.execute(args, environment = environment)
     if res.return_code != 0:
         fail("error {} executing `{}`: {}".format(res.return_code, " ".join(args), res.stderr))
     return res.stdout
