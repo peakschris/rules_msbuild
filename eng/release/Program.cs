@@ -30,6 +30,8 @@ namespace release
 
         static async Task<int> Main(string[] args)
         {
+            // inherited by every child process: don't let `dotnet` edit the user's PATH
+            Environment.SetEnvironmentVariable("DOTNET_ADD_GLOBAL_TOOLS_TO_PATH", "false");
             Setup(args);
 
             await DownloadArtifacts();

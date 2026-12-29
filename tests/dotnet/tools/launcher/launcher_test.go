@@ -78,6 +78,7 @@ func TestBootstrapEnvVars(t *testing.T) {
 
 	_ = checkEnv(t, env, "RUNFILES_DIR")
 	_ = checkEnv(t, env, "DOTNET_MULTILEVEL_LOOKUP")
+	assert.Equal(t, "false", checkEnv(t, env, "DOTNET_ADD_GLOBAL_TOOLS_TO_PATH"))
 
 	actualRunfiles := checkEnv(t, env, "RUNFILES_DIR")
 

@@ -160,6 +160,8 @@ namespace TestRunner
             TestLogger.Debug($"home: {home}");
             env["HOME"] = home;
             env["DOTNET_CLI_HOME"] = home;
+            // don't let a CLI first run edit the user's PATH
+            env["DOTNET_ADD_GLOBAL_TOOLS_TO_PATH"] = "false";
         }
     }
 }

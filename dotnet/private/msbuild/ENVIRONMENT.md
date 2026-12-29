@@ -28,7 +28,8 @@ equivalent of Bazel's `--incompatible_strict_action_env` scrubbing `PATH`.
 
 Also set (not machine-isolation, just SDK behavior): `DOTNET_CLI_HOME`, `DOTNET_CLI_TELEMETRY_OPTOUT`,
 `DOTNET_MULTILEVEL_LOOKUP=0`, `DOTNET_SKIP_FIRST_TIME_EXPERIENCE`, `DOTNET_NOLOGO`, `OS`,
-`RULES_MSBUILD_VERSION`.
+`RULES_MSBUILD_VERSION`, and `DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=false` (otherwise the CLI first run
+permanently appends `$DOTNET_CLI_HOME/.dotnet/tools` to the user's `PATH`).
 
 ## Why this collides with NativeAOT (`<PublishAot>`)
 
